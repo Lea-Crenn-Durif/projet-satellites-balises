@@ -22,6 +22,7 @@ import satellitesbalises.modele.entite.VisiteurEntite;
 import satellitesbalises.modele.evenement.EcouteurBalises;
 import satellitesbalises.modele.evenement.EcouteurEntites;
 import satellitesbalises.modele.evenement.EcouteurSatellites;
+import satellitesbalises.modele.evenement.EcouteurSimulation;
 import satellitesbalises.modele.evenement.EcouteurTransferts;
 import satellitesbalises.modele.evenement.EvenementActiviteModifiee;
 import satellitesbalises.modele.evenement.EvenementApparenceModifiee;
@@ -30,10 +31,12 @@ import satellitesbalises.modele.evenement.EvenementEntiteSupprimee;
 import satellitesbalises.modele.evenement.EvenementEquipementModifie;
 import satellitesbalises.modele.evenement.EvenementMemoireModifiee;
 import satellitesbalises.modele.evenement.EvenementPositionModifiee;
+import satellitesbalises.modele.evenement.EvenementSimulationChargee;
 import satellitesbalises.modele.evenement.EvenementStatutModifie;
 import satellitesbalises.modele.evenement.EvenementTransfertDemarre;
 import satellitesbalises.modele.evenement.EvenementTransfertProgresse;
 import satellitesbalises.modele.evenement.EvenementTransfertTermine;
+import satellitesbalises.modele.simulation.Simulation;
 
 /**
  * La colonne de gauche (EX-2.11) : une ligne par entité, avec ce qu'on ne peut pas dessiner
@@ -43,7 +46,8 @@ import satellitesbalises.modele.evenement.EvenementTransfertTermine;
  * du modèle. Il est aussi visiteur d'entités, pour écrire la bonne ligne sans {@code instanceof}.</p>
  */
 class PanneauObservation extends JPanel
-        implements EcouteurEntites, EcouteurBalises, EcouteurSatellites, EcouteurTransferts, VisiteurEntite {
+        implements EcouteurEntites, EcouteurBalises, EcouteurSatellites, EcouteurTransferts, EcouteurSimulation,
+        VisiteurEntite {
 
     private static final long serialVersionUID = 1L;
 
@@ -84,6 +88,7 @@ class PanneauObservation extends JPanel
         eventHandler.registerListener(EvenementTransfertDemarre.class, this);
         eventHandler.registerListener(EvenementTransfertProgresse.class, this);
         eventHandler.registerListener(EvenementTransfertTermine.class, this);
+        eventHandler.registerListener(EvenementSimulationChargee.class, this);
     }
 
     @Override
@@ -100,6 +105,24 @@ class PanneauObservation extends JPanel
             revalidate();
             repaint();
         }
+    }
+
+    /** Une simulation chargée remplace l'ancienne (étape 8) : on réécrit toutes les lignes. */
+    @Override
+    public void simulationChargee(EvenementSimulationChargee evenement) {
+        lignesSatellites.removeAll();
+        lignesBalises.removeAll();
+        lignes.clear();
+        pourcentages.clear();
+
+        Simulation simulation = evenement.getSimulation();
+        for (Transfert transfert : simulation.getCommunications().getTransferts()) {
+            pourcentages.put(transfert.getBalise().getNom(), (int) Math.round(100 * transfert.getProgression()));
+        }
+        simulation.getMonde().getSatellites().forEach(this::visiter);
+        simulation.getMonde().getBalises().forEach(this::visiter);
+        revalidate();
+        repaint();
     }
 
     @Override

@@ -101,8 +101,21 @@ public class Simulation implements Serializable {
         envoyer(new EvenementPasTermine(this, pasCourant));
     }
 
+    /**
+     * Rebranche la simulation sur un EventHandler, après un chargement (EX-8.5).
+     *
+     * <p>L'EventHandler n'est pas sauvegardé : il appartient à l'affichage du moment. Une simulation
+     * relue d'un fichier n'en a donc pas ; il faut lui en donner un avant de la faire avancer.</p>
+     */
+    public void rebrancher(EventHandler nouvelEventHandler) {
+        this.eventHandler = Objects.requireNonNull(nouvelEventHandler, "eventHandler");
+    }
+
     /** Publie un événement à tous ceux qui l'écoutent. */
     public void envoyer(AbstractEvent evenement) {
+        if (eventHandler == null) {
+            throw new IllegalStateException("Simulation chargée sans EventHandler : appeler rebrancher() d'abord");
+        }
         eventHandler.send(evenement);
     }
 

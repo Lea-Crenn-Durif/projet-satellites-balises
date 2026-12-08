@@ -15,10 +15,16 @@ import satellitesbalises.modele.simulation.Simulation;
 class BoucleTempsReel {
 
     private final Timer minuterie;
+    private Simulation simulation;
 
     BoucleTempsReel(Simulation simulation, int millisecondesParPas) {
-        Objects.requireNonNull(simulation, "simulation");
-        this.minuterie = new Timer(millisecondesParPas, tic -> simulation.avancerDUnPas());
+        this.simulation = Objects.requireNonNull(simulation, "simulation");
+        this.minuterie = new Timer(millisecondesParPas, tic -> this.simulation.avancerDUnPas());
+    }
+
+    /** Après un chargement : les pas suivants font avancer la simulation relue. */
+    void changerSimulation(Simulation nouvelle) {
+        this.simulation = Objects.requireNonNull(nouvelle, "simulation");
     }
 
     void demarrer() {

@@ -18,13 +18,15 @@ import satellitesbalises.modele.mesure.EnvironnementSimule;
 import satellitesbalises.modele.monde.GeometrieMonde;
 import satellitesbalises.modele.monde.Monde;
 import satellitesbalises.modele.simulation.Simulation;
+import satellitesbalises.persistance.DepotSimulationSerialisation;
 import satellitesbalises.vue.VueSimulation;
 
 /**
- * Point d'entrée : assemble la simulation, la vue, le langage et la boucle temps réel.
+ * Point d'entrée : assemble la simulation, la vue, le langage, la sauvegarde et la boucle temps réel.
  *
  * <p>C'est le seul endroit qui connaît toutes les classes concrètes (racine de composition).
- * Au démarrage, il charge et exécute le programme de démonstration {@code exemples/00-demonstration.sb}.</p>
+ * Au démarrage, il exécute le programme de démonstration {@code exemples/00-demonstration.sb}, ou
+ * reprend la sauvegarde donnée en argument.</p>
  */
 public final class Application {
 
@@ -40,23 +42,31 @@ public final class Application {
         // Classe utilitaire : pas d'instance.
     }
 
+    /**
+     * Sans argument : démarre avec le programme de démonstration.
+     * Avec un fichier en argument (par exemple {@code campagne.sim}) : reprend cette sauvegarde (EX-8.8).
+     */
     public static void main(String[] arguments) {
-        SwingUtilities.invokeLater(Application::demarrer);
+        SwingUtilities.invokeLater(() -> demarrer(arguments));
     }
 
-    private static void demarrer() {
+    private static void demarrer(String[] arguments) {
         EventHandler eventHandler = new EventHandler();
         Simulation simulation = new Simulation(new Monde(GEOMETRIE), EnvironnementSimule.parDefaut(), eventHandler);
 
         BoucleTempsReel boucle = new BoucleTempsReel(simulation, MILLISECONDES_PAR_PAS);
         InterpreteurProgramme interpreteur = new InterpreteurProgramme(
                 new FabriqueEntites(GEOMETRIE), CataloguesParDefaut.creer());
-        ControleurApplication controleur = new ControleurApplication(
-                boucle, simulation, new AnalyseurProgramme(), interpreteur);
+        ControleurApplication controleur = new ControleurApplication(simulation, boucle,
+                new AnalyseurProgramme(), interpreteur, new DepotSimulationSerialisation(), eventHandler);
 
         VueSimulation vue = new VueSimulation(GEOMETRIE, controleur);
         vue.abonner(eventHandler);
-        lancerLaDemonstration(vue, controleur);
+        if (arguments.length > 0) {
+            vue.afficherMessage(controleur.charger(Path.of(arguments[0])));
+        } else {
+            lancerLaDemonstration(vue, controleur);
+        }
 
         vue.ouvrir();
         boucle.demarrer();
