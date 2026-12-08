@@ -1,10 +1,8 @@
 # Satellites et balises
 
-Une simulation pas à pas : des satellites et des balises bougent, et l'écran les montre sans que le modèle
-connaisse l'écran. Tout le reste du projet (mesures, remontée, transmission, langage, sauvegarde) se greffe
-sur ce noyau sans le casser.
-
 Projet de M1 TIIL-A, UBO. Java 17, IntelliJ IDEA, bibliothèques du cours (EventHandler, Nicellipse).
+
+**Comment c'est conçu, et pourquoi** : une page et 8 diagrammes dans [docs/](docs/README.md).
 
 ---
 
@@ -22,7 +20,7 @@ Pour activer les tests d'une nouvelle étape : clic droit sur `satellites-balise
 
 ## Ce que fait le noyau aujourd'hui
 
-Étapes 1 à 7 terminées, 227 tests automatiques au vert.
+Les 9 étapes sont terminées
 
 - **Un monde rectangle** : le ciel au-dessus de la surface (y > 0), la mer en dessous (y ≤ 0).
 - **Le temps avance pas par pas**, avec pause, reprise et vitesse réglable.
@@ -40,13 +38,17 @@ Pour activer les tests d'une nouvelle étape : clic droit sur `satellites-balise
   se déclenche quand la mémoire est pleine, après une durée, ou sur demande ; la balise monte tout droit,
   attend un satellite à la surface, puis redescend collecter à sa profondeur de travail.
 - **Les satellites reçoivent les mesures** : une balise en attente est servie par le satellite disponible le
-  plus proche qui la couvre (|Δx| ≤ portée). Le transfert dure plusieurs pas, « débit » mesures par pas, sans
+  plus proche qui la couvre (distance ≤ portée). Le transfert dure plusieurs pas, « débit » mesures par pas, sans
   perte ni doublon ; il est rompu si le satellite s'éloigne ou s'arrête, et la balise garde le reste.
 - **Arrêter, redémarrer, configurer** : un satellite peut être mis hors service ; portée, débit, mémoire et
   vitesse verticale se changent par commande (une capacité trop petite est refusée).
 - **Un langage de commandes** : on décrit une campagne dans un petit programme texte (créer, déplacer,
   équiper, attendre, arrêter…). Il est vérifié en entier avant d'agir : la moindre erreur est signalée
   avec sa ligne, et rien n'est planifié. Sinon, chaque ligne devient une commande datée.
+- **Sauvegarder et reprendre** : **Sauvegarder…** écrit toute la simulation dans un fichier `.sim` (entre deux
+  pas, sans jamais abîmer l'ancienne sauvegarde). Après avoir fermé l'application, **Charger…** (ou un
+  lancement avec le fichier en argument) la reprend exactement où elle en était, transferts en cours et
+  commandes prévues compris.
 - **L'écran** : une icône par entité dans le monde, et deux onglets à gauche : « Observation » (une ligne
   par entité) et « Commandes » (le programme, le bouton Exécuter, les messages). Le numéro du pas en haut.
 
@@ -54,7 +56,7 @@ Pour activer les tests d'une nouvelle étape : clic droit sur `satellites-balise
 
 ## Le croquis
 
-**Le noyau publie, la vue écoute : le noyau ne connaît jamais l'écran.**
+**Le noyau publie, la vue écoute : le noyau ne connaît pas les vues**
 
 ```mermaid
 flowchart TB
@@ -132,6 +134,8 @@ planifie des commandes dans la simulation. Aucune flèche ne va du noyau vers la
 | `AnalyseurProgramme` | langage.analyse | Texte → arbre abstrait, avec le lexer et le parser générés par ANTLR |
 | `Programme`, `Instruction` (9 sortes) | langage.arbre | L'arbre abstrait : une classe par instruction, sans ANTLR ni modèle |
 | `InterpreteurProgramme` | langage.interpretation | Visiteur : vérifie tout, puis planifie les commandes (tout ou rien) |
+| `DepotSimulation`, `DepotSimulationSerialisation` | persistance | Sauvegarder / charger une simulation (sérialisation Java, fichier temporaire puis remplacement) |
+| `ErreurPersistance` | persistance | Fichier absent, illisible ou écriture impossible, avec un message clair |
 | `Application` | application | Assemble tout au démarrage |
 
 ---
@@ -187,6 +191,7 @@ public void sendTo(Object ecouteur) {
 | `EvenementTransfertTermine` | `Transfert` | `VueSimulation`, `PanneauObservation` | Les cercles disparaissent |
 | `EvenementEquipementModifie` | `CommandeEquiper`, `CommandeDesequiper` | `PanneauObservation` | La liste des instruments change |
 | `EvenementCommandeIgnoree` | Les commandes | `PanneauCommandes` | « Commande ignorée : … » dans les messages |
+| `EvenementSimulationChargee` | La simulation chargée | La vue, le panneau d'observation | Tout est redessiné à partir de son état |
 
 La preuve que ça marche : le panneau de gauche a été ajouté comme un abonné de plus, sans changer une seule
 ligne du modèle.
@@ -208,10 +213,29 @@ ligne du modèle.
    s2 est arrêté du pas 150 au pas 300 : il est grisé, marqué « (HS) », et ne reçoit rien.
 8. L'onglet **Commandes** : le programme de la démo est affiché ; en écrire un autre (ou **Ouvrir…** un
    fichier de `exemples/`), puis **Exécuter**. Une erreur est signalée avec sa ligne, et rien n'est planifié.
-9. Lancer **« Tous les tests »** : 227 tests au vert.
-10. Conclure : ajouter un affichage, c'est ajouter un abonné ; le modèle ne change pas.
+9. **Sauvegarder…** (par exemple `campagne.sim`), noter le pas, **fermer l'application**. La relancer,
+   **Charger…** `campagne.sim` : même pas, mêmes positions, mêmes lignes ; la simulation reprend.
+10. Lancer **« Tous les tests »** : 243 tests au vert.
+11. Conclure : ajouter un affichage, c'est ajouter un abonné ; le modèle ne change pas.
 
 La démo est un programme du langage : `exemples/00-demonstration.sb`, chargé et exécuté au démarrage.
+
+---
+
+## Ce que couvrent la démo et les tests
+
+| Point du §6 | Ce qu'on montre (étape de la démo) | Tests unitaires | Tests d'intégration |
+| --- | --- | --- | --- |
+| Plusieurs satellites et balises | 3 satellites, 4 balises, une ligne chacun (5) | `MondeTest`, `SimulationEntitesTest` | `ScenarioCompletTest` : 3 satellites, 5 balises, 3000 pas |
+| Diversité des déplacements | les six déplacements à l'écran (3, 4) | `DeplacementsSimplesTest`, `DeplacementsBalisesTest`, `DeplacementsDansLeurZoneTest` | `…toutLeMondeResteDansSaZone` : personne ne sort de sa zone |
+| Plusieurs instruments par balise | b1 : T S ; b3 : Tu T (5) | `InstrumentsTest`, `ConstructeurBaliseTest` | `…donneesDeToutesLesBalisesEtDeToutesNatures` |
+| Collecte et stockage de mesures de natures différentes | la mémoire se remplit, 50/50 (5) | `CollecteTest`, `MemoireBaliseTest`, `EnvironnementSimuleTest` | les cinq grandeurs arrivent aux satellites |
+| Conditions de communication | b1 attend en surface qu'un satellite passe ; s2 hors service ne reçoit rien (7) | `SatelliteTest`, `CommunicationTest` | chaque balise finit par transmettre |
+| Transfert des données | cercles orange, pourcentage, archive qui grossit (7) | `CommunicationTest` | `…sauvegardeEnPleineCampagne_repriseSansPerte` |
+| Créer et modifier une simulation avec le langage | onglet Commandes, Ouvrir…, Exécuter, erreur signalée (8) | `ArbreTest`, `AnalyseurProgrammeTest`, `InterpreteurProgrammeTest`, `ExemplesTest` | `LangageEtRepriseTest.exemple2_lesModificationsArriventAuPasPrevu` |
+| Sauvegarde, arrêt complet, reprise | Sauvegarder…, fermer, relancer, Charger… (9) | `DepotSimulationTest` | `LangageEtRepriseTest` : une commande prévue par un programme s'exécute après la reprise |
+
+Les tests de l'étape 9 font travailler ensemble le langage, le modèle et la sauvegarde, sur des milliers de pas.
 
 ---
 
@@ -253,9 +277,32 @@ texte ──► AnalyseurProgramme (ANTLR) ──► Programme (arbre) ──►
 - **Extensible** : `orbital`, `temperature`, `duree`… ne sont pas des mots-clés ; ils sont cherchés dans les
   catalogues du modèle. Un nouvel instrument ou déplacement ne change ni la grammaire ni l'interpréteur.
 - **La grammaire** est dans `src/satellitesbalises/langage/analyse/SatellitesBalises.g4` ; le code généré par
-  ANTLR 4.13.2 est dans `langage/analyse/genere/` (déjà généré : rien à installer). Pour la modifier, voir le
+  ANTLR 4.13.2 est dans `langage/analyse/genere/` . Pour la modifier, voir le
   mode d'emploi dans `langage/analyse/package-info.java`.
 - **Bibliothèque** : `antlr4-runtime` 4.13.2, déclarée dans le module ; IntelliJ la télécharge à l'ouverture.
+
+---
+
+## La sauvegarde
+
+```
+Sauvegarder…  ──► ControleurApplication ──► DepotSimulationSerialisation
+                  (entre deux pas)            writeObject(simulation) dans « campagne.sim.tmp »
+                                              puis remplacement de « campagne.sim » d'un seul coup
+
+Charger…      ──► DepotSimulationSerialisation.charger ──► simulation relue (sans EventHandler)
+                  ──► rebrancher(EventHandler de l'écran) ──► la boucle fait avancer la simulation relue
+                  ──► EvenementSimulationChargee ──► la vue et le panneau redessinent tout
+```
+
+- **Tout est sauvegardé** en écrivant un seul objet, la simulation : Java écrit avec elle tout ce qu'elle
+  référence (entités, mémoires, activités, transferts, commandes prévues…). Un objet référencé deux fois
+  n'est écrit qu'une fois : après relecture, un transfert pointe toujours sur la balise du monde.
+- **Rien d'affichage dans le fichier** : l'`EventHandler` est `transient`. Après lecture, `rebrancher()` le
+  redonne à la simulation, puis la vue reçoit `EvenementSimulationChargee` et se redessine.
+- **Jamais de fichier à moitié écrit** : en cas d'échec, l'ancienne sauvegarde est intacte.
+- **Lecture prudente** : seules les classes du projet et de Java sont acceptées à la relecture d'un fichier.
+- Les fichiers `*.sim` sont ignorés par Git (`.gitignore`).
 
 ---
 
@@ -263,16 +310,13 @@ texte ──► AnalyseurProgramme (ANTLR) ──► Programme (arbre) ──►
 
 | Étape | Contenu | État |
 | --- | --- | --- |
-| 1 | Monde, temps, événements, décor | ✅ |
-| 2 | Entités, fabrique, catalogues, panneau d'observation | ✅ |
-| 3 | Déplacements des balises et des satellites | ✅ |
-| 4 | Instruments, mesures, mémoire | ✅ |
-| 5 | Cycle d'activités de la balise | ✅ |
-| 6 | Satellites et communication | ✅ |
-| 7 | Langage de commandes | ✅ |
-| 8 | Sauvegarde et reprise | ⏳ |
-| 9 | Démonstrations, tests d'intégration, documentation | ⏳ |
+| 1 | Monde, temps, événements, décor | Fait |
+| 2 | Entités, fabrique, catalogues, panneau d'observation | Fait |
+| 3 | Déplacements des balises et des satellites | Fait |
+| 4 | Instruments, mesures, mémoire | Fait |
+| 5 | Cycle d'activités de la balise | Fait |
+| 6 | Satellites et communication | Fait |
+| 7 | Langage de commandes | Fait |
+| 8 | Sauvegarde et reprise | Fait |
 
-Les exigences détaillées et leur suivi sont dans le Google Doc des exigences. Le dossier de conception
-complet (diagrammes UML par composant) est à part ; les diagrammes de classes seront ajoutés ici au fil
-des étapes.
+
