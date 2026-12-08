@@ -18,6 +18,7 @@ public class Catalogue<T> {
 
     private final Map<String, FabriqueParametree<T>> fabriques = new LinkedHashMap<>();
 
+    /** Ajoute une variante sous ce nom ; c'est tout ce qu'il faut faire pour en ajouter une (EX-2.8). */
     public void enregistrer(String nom, FabriqueParametree<T> fabrique) {
         fabriques.put(nom, fabrique);
     }
@@ -31,6 +32,7 @@ public class Catalogue<T> {
         return fabrique.creer(parametres);
     }
 
+    /** Vrai si une variante porte ce nom. */
     public boolean contient(String nom) {
         return fabriques.containsKey(nom);
     }

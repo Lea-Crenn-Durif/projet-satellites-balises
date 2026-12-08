@@ -20,6 +20,7 @@ public class FabriqueVues implements VisiteurEntite {
         this.convertisseur = Objects.requireNonNull(convertisseur, "convertisseur");
     }
 
+    /** La vue qui convient à l'entité, choisie par double répartition (Visiteur, D7) et non par instanceof. */
     public VueEntite creerVue(Entite entite) {
         entite.accepter(this);
         return vueCreee;

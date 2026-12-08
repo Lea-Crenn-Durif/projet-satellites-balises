@@ -20,6 +20,7 @@ public class ConvertisseurCoordonnees {
         this.geometrie = Objects.requireNonNull(geometrie, "geometrie");
     }
 
+    /** Le pixel de l'espace Nicellipse qui correspond à cette position du modèle. */
     public Point versEcran(Position position) {
         return new Point(
                 (int) Math.round(position.getX()),

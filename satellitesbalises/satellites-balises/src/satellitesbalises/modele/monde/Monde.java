@@ -56,15 +56,18 @@ public class Monde implements Serializable {
         return Optional.ofNullable(balises.remove(nom));
     }
 
+    /** L'entité qui porte ce nom, satellite ou balise ; rien si elle n'existe pas (ou plus). */
     public Optional<Entite> trouver(String nom) {
         Optional<Entite> satellite = trouverSatellite(nom).map(Entite.class::cast);
         return satellite.isPresent() ? satellite : trouverBalise(nom).map(Entite.class::cast);
     }
 
+    /** Le satellite qui porte ce nom ; rien si ce nom n'est pas celui d'un satellite. */
     public Optional<Satellite> trouverSatellite(String nom) {
         return Optional.ofNullable(satellites.get(nom));
     }
 
+    /** La balise qui porte ce nom ; rien si ce nom n'est pas celui d'une balise. */
     public Optional<Balise> trouverBalise(String nom) {
         return Optional.ofNullable(balises.get(nom));
     }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import eventHandler.EventHandler;
+import satellitesbalises.langage.DossierExemples;
 import satellitesbalises.langage.analyse.AnalyseurProgramme;
 import satellitesbalises.langage.interpretation.InterpreteurProgramme;
 import satellitesbalises.modele.activite.ConditionDuree;
@@ -111,7 +112,7 @@ class ScenarioCompletTest {
     @Test
     void langage_exemple1_3000Pas_lesSatellitesRecoiventDesDonnees() throws IOException {
         Simulation s = new Simulation(new Monde(geometrie), EnvironnementSimule.parDefaut(), new EventHandler());
-        String texte = Files.readString(Path.of("exemples", "01-construction.sb"), StandardCharsets.UTF_8);
+        String texte = Files.readString(DossierExemples.fichier("01-construction.sb"), StandardCharsets.UTF_8);
         new InterpreteurProgramme(new FabriqueEntites(geometrie), CataloguesParDefaut.creer())
                 .interpreter(new AnalyseurProgramme().analyser(texte), s);
 

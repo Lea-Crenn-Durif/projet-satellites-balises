@@ -42,6 +42,7 @@ public final class ChampPhysique implements Serializable {
         return amplitude;
     }
 
+    /** La valeur de la grandeur à cet endroit et à ce pas ; toujours la même pour les mêmes arguments. */
     public double valeur(Position position, long pas) {
         double profondeur = -position.getY();
         double ondulation = Math.sin(position.getX() / LONGUEUR_ONDE + pas / DUREE_ONDE);

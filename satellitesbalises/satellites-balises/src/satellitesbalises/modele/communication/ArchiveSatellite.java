@@ -16,6 +16,7 @@ public class ArchiveSatellite implements Serializable {
 
     private final Map<String, List<Mesure>> recues = new LinkedHashMap<>();
 
+    /** Range les mesures reçues de cette balise, à la suite des précédentes (EX-6.6). */
     public void ajouter(String nomBalise, List<Mesure> mesures) {
         recues.computeIfAbsent(nomBalise, nom -> new ArrayList<>()).addAll(mesures);
     }

@@ -28,26 +28,31 @@ public class ConstructeurSatellite {
         this.fabrique = fabrique;
     }
 
+    /** Position de départ, obligatoire ; elle doit être dans le ciel (EX-2.3). */
     public ConstructeurSatellite en(Position position) {
         this.position = position;
         return this;
     }
 
+    /** Déplacement ; immobile (géostationnaire) par défaut. */
     public ConstructeurSatellite avecDeplacement(Deplacement deplacement) {
         this.deplacement = deplacement;
         return this;
     }
 
+    /** Distance horizontale maximale pour communiquer, strictement positive ; 30 par défaut. */
     public ConstructeurSatellite avecPortee(double portee) {
         this.portee = portee;
         return this;
     }
 
+    /** Mesures reçues par pas pendant un transfert, strictement positif ; 5 par défaut. */
     public ConstructeurSatellite avecDebit(int debit) {
         this.debit = debit;
         return this;
     }
 
+    /** Couleur et taille à l'écran ; Apparence.parDefaut() sinon. */
     public ConstructeurSatellite avecApparence(Apparence apparence) {
         this.apparence = apparence;
         return this;

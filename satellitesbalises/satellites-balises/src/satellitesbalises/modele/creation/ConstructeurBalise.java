@@ -39,36 +39,43 @@ public class ConstructeurBalise {
         this.fabrique = fabrique;
     }
 
+    /** Position de départ, obligatoire ; elle doit être dans la mer (EX-2.3). */
     public ConstructeurBalise en(Position position) {
         this.position = position;
         return this;
     }
 
+    /** Déplacement pendant la collecte ; immobile par défaut. */
     public ConstructeurBalise avecDeplacement(Deplacement deplacement) {
         this.deplacement = deplacement;
         return this;
     }
 
+    /** Nombre de mesures que la mémoire peut contenir, strictement positif ; 50 par défaut. */
     public ConstructeurBalise avecMemoire(int capacite) {
         this.capaciteMemoire = capacite;
         return this;
     }
 
+    /** Quand quitter la collecte pour remonter ; mémoire pleine par défaut. */
     public ConstructeurBalise remontantQuand(ConditionRemontee condition) {
         this.conditionRemontee = condition;
         return this;
     }
 
+    /** Vitesse de remontée et de descente, en unités par pas ; 1 par défaut. */
     public ConstructeurBalise avecVitesseVerticale(double vitesse) {
         this.vitesseVerticale = vitesse;
         return this;
     }
 
+    /** Ajoute des instruments ; aucun par défaut. */
     public ConstructeurBalise equipeeDe(Instrument... nouveauxInstruments) {
         instruments.addAll(Arrays.asList(nouveauxInstruments));
         return this;
     }
 
+    /** Couleur et taille à l'écran ; Apparence.parDefaut() sinon. */
     public ConstructeurBalise avecApparence(Apparence apparence) {
         this.apparence = apparence;
         return this;

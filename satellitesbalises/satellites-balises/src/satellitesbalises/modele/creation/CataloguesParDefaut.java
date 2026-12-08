@@ -26,6 +26,7 @@ public final class CataloguesParDefaut {
         // Classe utilitaire : pas d'instance.
     }
 
+    /** Les catalogues du projet : six déplacements, quatre instruments, deux conditions de remontée. */
     public static Catalogues creer() {
         return new Catalogues(deplacements(), instruments(), conditionsRemontee());
     }

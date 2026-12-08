@@ -22,10 +22,12 @@ public class FabriqueEntites {
         this.geometrie = Objects.requireNonNull(geometrie, "geometrie");
     }
 
+    /** Commence la construction d'un satellite ; terminer par construire(). */
     public ConstructeurSatellite nouveauSatellite(String nom) {
         return new ConstructeurSatellite(nom, this);
     }
 
+    /** Commence la construction d'une balise ; terminer par construire(). */
     public ConstructeurBalise nouvelleBalise(String nom) {
         return new ConstructeurBalise(nom, this);
     }
