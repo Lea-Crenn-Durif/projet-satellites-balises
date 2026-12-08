@@ -1,9 +1,5 @@
 # Satellites et balises
 
-Une simulation pas à pas : des satellites et des balises bougent, et l'écran les montre sans que le modèle
-connaisse l'écran. Tout le reste du projet (mesures, remontée, transmission, langage, sauvegarde) se greffe
-sur ce noyau sans le casser.
-
 Projet de M1 TIIL-A, UBO. Java 17, IntelliJ IDEA, bibliothèques du cours (EventHandler, Nicellipse).
 
 **Comment c'est conçu, et pourquoi** : une page et 8 diagrammes dans [docs/](docs/README.md).
@@ -24,7 +20,7 @@ Pour activer les tests d'une nouvelle étape : clic droit sur `satellites-balise
 
 ## Ce que fait le noyau aujourd'hui
 
-Les 9 étapes sont terminées : 243 tests automatiques au vert.
+Les 9 étapes sont terminées
 
 - **Un monde rectangle** : le ciel au-dessus de la surface (y > 0), la mer en dessous (y ≤ 0).
 - **Le temps avance pas par pas**, avec pause, reprise et vitesse réglable.
@@ -42,7 +38,7 @@ Les 9 étapes sont terminées : 243 tests automatiques au vert.
   se déclenche quand la mémoire est pleine, après une durée, ou sur demande ; la balise monte tout droit,
   attend un satellite à la surface, puis redescend collecter à sa profondeur de travail.
 - **Les satellites reçoivent les mesures** : une balise en attente est servie par le satellite disponible le
-  plus proche qui la couvre (|Δx| ≤ portée). Le transfert dure plusieurs pas, « débit » mesures par pas, sans
+  plus proche qui la couvre (distance ≤ portée). Le transfert dure plusieurs pas, « débit » mesures par pas, sans
   perte ni doublon ; il est rompu si le satellite s'éloigne ou s'arrête, et la balise garde le reste.
 - **Arrêter, redémarrer, configurer** : un satellite peut être mis hors service ; portée, débit, mémoire et
   vitesse verticale se changent par commande (une capacité trop petite est refusée).
@@ -60,7 +56,7 @@ Les 9 étapes sont terminées : 243 tests automatiques au vert.
 
 ## Le croquis
 
-**Le noyau publie, la vue écoute : le noyau ne connaît jamais l'écran.**
+**Le noyau publie, la vue écoute : le noyau ne connaît pas les vues**
 
 ```mermaid
 flowchart TB
@@ -226,9 +222,9 @@ La démo est un programme du langage : `exemples/00-demonstration.sb`, chargé e
 
 ---
 
-## Ce que couvrent la démo et les tests (§6 du sujet)
+## Ce que couvrent la démo et les tests
 
-| Point du §6 | Ce qu'on montre (étape de la démo) | Tests unitaires | Tests d'intégration (étape 9) |
+| Point du §6 | Ce qu'on montre (étape de la démo) | Tests unitaires | Tests d'intégration |
 | --- | --- | --- | --- |
 | Plusieurs satellites et balises | 3 satellites, 4 balises, une ligne chacun (5) | `MondeTest`, `SimulationEntitesTest` | `ScenarioCompletTest` : 3 satellites, 5 balises, 3000 pas |
 | Diversité des déplacements | les six déplacements à l'écran (3, 4) | `DeplacementsSimplesTest`, `DeplacementsBalisesTest`, `DeplacementsDansLeurZoneTest` | `…toutLeMondeResteDansSaZone` : personne ne sort de sa zone |
@@ -281,7 +277,7 @@ texte ──► AnalyseurProgramme (ANTLR) ──► Programme (arbre) ──►
 - **Extensible** : `orbital`, `temperature`, `duree`… ne sont pas des mots-clés ; ils sont cherchés dans les
   catalogues du modèle. Un nouvel instrument ou déplacement ne change ni la grammaire ni l'interpréteur.
 - **La grammaire** est dans `src/satellitesbalises/langage/analyse/SatellitesBalises.g4` ; le code généré par
-  ANTLR 4.13.2 est dans `langage/analyse/genere/` (déjà généré : rien à installer). Pour la modifier, voir le
+  ANTLR 4.13.2 est dans `langage/analyse/genere/` . Pour la modifier, voir le
   mode d'emploi dans `langage/analyse/package-info.java`.
 - **Bibliothèque** : `antlr4-runtime` 4.13.2, déclarée dans le module ; IntelliJ la télécharge à l'ouverture.
 
@@ -314,16 +310,13 @@ Charger…      ──► DepotSimulationSerialisation.charger ──► simulat
 
 | Étape | Contenu | État |
 | --- | --- | --- |
-| 1 | Monde, temps, événements, décor | ✅ |
-| 2 | Entités, fabrique, catalogues, panneau d'observation | ✅ |
-| 3 | Déplacements des balises et des satellites | ✅ |
-| 4 | Instruments, mesures, mémoire | ✅ |
-| 5 | Cycle d'activités de la balise | ✅ |
-| 6 | Satellites et communication | ✅ |
-| 7 | Langage de commandes | ✅ |
-| 8 | Sauvegarde et reprise | ✅ |
-| 9 | Démonstrations, tests d'intégration, documentation | ✅ |
+| 1 | Monde, temps, événements, décor | Fait |
+| 2 | Entités, fabrique, catalogues, panneau d'observation | Fait |
+| 3 | Déplacements des balises et des satellites | Fait |
+| 4 | Instruments, mesures, mémoire | Fait |
+| 5 | Cycle d'activités de la balise | Fait |
+| 6 | Satellites et communication | Fait |
+| 7 | Langage de commandes | Fait |
+| 8 | Sauvegarde et reprise | Fait |
 
-Les exigences détaillées et leur suivi sont dans le Google Doc des exigences. Le dossier de conception
-complet (diagrammes UML par composant) est à part ; les diagrammes de classes seront ajoutés ici au fil
-des étapes.
+
