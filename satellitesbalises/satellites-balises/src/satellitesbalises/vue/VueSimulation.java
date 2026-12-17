@@ -10,14 +10,17 @@ import java.util.Objects;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
+import javax.swing.JTabbedPane;
 import javax.swing.WindowConstants;
 
 import eventHandler.EventHandler;
 import nicellipse.component.NiRectangle;
 import nicellipse.component.NiSpace;
 import satellitesbalises.modele.communication.Transfert;
+import satellitesbalises.modele.entite.Entite;
 import satellitesbalises.modele.evenement.EcouteurEntites;
 import satellitesbalises.modele.evenement.EcouteurSatellites;
+import satellitesbalises.modele.evenement.EcouteurSimulation;
 import satellitesbalises.modele.evenement.EcouteurTransferts;
 import satellitesbalises.modele.evenement.EcouteurTemps;
 import satellitesbalises.modele.evenement.EvenementApparenceModifiee;
@@ -25,14 +28,25 @@ import satellitesbalises.modele.evenement.EvenementEntiteAjoutee;
 import satellitesbalises.modele.evenement.EvenementEntiteSupprimee;
 import satellitesbalises.modele.evenement.EvenementPasTermine;
 import satellitesbalises.modele.evenement.EvenementPositionModifiee;
+import satellitesbalises.modele.evenement.EvenementSimulationChargee;
 import satellitesbalises.modele.evenement.EvenementStatutModifie;
 import satellitesbalises.modele.evenement.EvenementTransfertDemarre;
 import satellitesbalises.modele.evenement.EvenementTransfertProgresse;
 import satellitesbalises.modele.evenement.EvenementTransfertTermine;
 import satellitesbalises.modele.monde.GeometrieMonde;
 import satellitesbalises.modele.monde.Position;
+import satellitesbalises.modele.simulation.Simulation;
 
-public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSatellites, EcouteurTransferts {
+/**
+ * La fenêtre de l'application : la barre de contrôle en haut, deux onglets à gauche (Observation,
+ * Commandes), le monde au centre.
+ *
+ * <p>Le monde est dessiné avec Nicellipse : le ciel en blanc (le fond de l'espace), la mer en bleu
+ * sous la surface, et une icône par entité. La vue écoute les événements du modèle (décision D6) ;
+ * le modèle, lui, ne connaît pas la vue.</p>
+ */
+public class VueSimulation
+        implements EcouteurTemps, EcouteurEntites, EcouteurSatellites, EcouteurTransferts, EcouteurSimulation {
 
     static final String TITRE = "Satellites et balises";
     static final Color COULEUR_CIEL = Color.WHITE;
@@ -44,6 +58,7 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
     private final NiSpace espace;
     private final BarreDeControle barre;
     private final PanneauObservation panneauObservation = new PanneauObservation();
+    private final PanneauCommandes panneauCommandes;
     private final FabriqueVues fabriqueVues;
     private final Map<String, VueEntite> vuesEntites = new HashMap<>();
     private final Map<Transfert, VueTransfert> vuesTransferts = new HashMap<>();
@@ -53,10 +68,12 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
         this.convertisseur = new ConvertisseurCoordonnees(geometrie);
         this.espace = new NiSpace(TITRE, tailleDuMonde());
         this.barre = new BarreDeControle(actions, PAS_PAR_SECONDE_INITIAL);
+        this.panneauCommandes = new PanneauCommandes(actions);
         this.fabriqueVues = new FabriqueVues(convertisseur);
         dessinerDecor();
     }
 
+    /** Abonne la vue aux événements qu'elle affiche. */
     public void abonner(EventHandler eventHandler) {
         eventHandler.registerListener(EvenementPasTermine.class, this);
         eventHandler.registerListener(EvenementEntiteAjoutee.class, this);
@@ -67,15 +84,31 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
         eventHandler.registerListener(EvenementTransfertDemarre.class, this);
         eventHandler.registerListener(EvenementTransfertProgresse.class, this);
         eventHandler.registerListener(EvenementTransfertTermine.class, this);
+        eventHandler.registerListener(EvenementSimulationChargee.class, this);
         panneauObservation.abonner(eventHandler);
+        panneauCommandes.abonner(eventHandler);
     }
 
+    /** Met un programme dans l'onglet « Commandes », prêt à être exécuté. */
+    public void afficherProgramme(String texte) {
+        panneauCommandes.afficherProgramme(texte);
+    }
+
+    /** Ajoute un message dans l'onglet « Commandes ». */
+    public void afficherMessage(String message) {
+        panneauCommandes.afficherMessage(message);
+    }
+
+    /** Ouvre la fenêtre. À appeler sur le fil d'affichage Swing. */
     public void ouvrir() {
         JFrame fenetre = new JFrame(TITRE);
         fenetre.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         fenetre.setResizable(false);
         fenetre.add(barre, BorderLayout.NORTH);
-        fenetre.add(panneauObservation, BorderLayout.WEST);
+        JTabbedPane onglets = new JTabbedPane();
+        onglets.addTab("Observation", panneauObservation);
+        onglets.addTab("Commandes", panneauCommandes);
+        fenetre.add(onglets, BorderLayout.WEST);
         fenetre.add(espace, BorderLayout.CENTER);
         fenetre.pack();
         fenetre.setLocationRelativeTo(null);
@@ -91,9 +124,26 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
 
     @Override
     public void entiteAjoutee(EvenementEntiteAjoutee evenement) {
-        VueEntite vue = fabriqueVues.creerVue(evenement.getEntite());
-        vuesEntites.put(evenement.getEntite().getNom(), vue);
-        vue.afficherDans(espace);
+        dessiner(evenement.getEntite());
+        espace.repaint();
+    }
+
+    /**
+     * Une simulation chargée remplace l'ancienne (étape 8) : on efface tous les dessins et on redessine
+     * tout à partir de son état, puisqu'on n'a vu passer aucun de ses événements.
+     */
+    @Override
+    public void simulationChargee(EvenementSimulationChargee evenement) {
+        vuesEntites.values().forEach(vue -> vue.retirerDe(espace));
+        vuesEntites.clear();
+        vuesTransferts.values().forEach(vue -> vue.retirerDe(espace));
+        vuesTransferts.clear();
+
+        Simulation simulation = evenement.getSimulation();
+        simulation.getMonde().getSatellites().forEach(this::dessiner);
+        simulation.getMonde().getBalises().forEach(this::dessiner);
+        simulation.getCommunications().getTransferts().forEach(this::dessiner);
+        barre.afficherPas(simulation.getPasCourant());
         espace.repaint();
     }
 
@@ -126,9 +176,7 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
 
     @Override
     public void transfertDemarre(EvenementTransfertDemarre evenement) {
-        VueTransfert vue = new VueTransfert(evenement.getTransfert(), convertisseur);
-        vuesTransferts.put(evenement.getTransfert(), vue);
-        vue.afficherDans(espace);
+        dessiner(evenement.getTransfert());
         espace.repaint();
     }
 
@@ -146,6 +194,18 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
         }
     }
 
+    private void dessiner(Entite entite) {
+        VueEntite vue = fabriqueVues.creerVue(entite);
+        vuesEntites.put(entite.getNom(), vue);
+        vue.afficherDans(espace);
+    }
+
+    private void dessiner(Transfert transfert) {
+        VueTransfert vue = new VueTransfert(transfert, convertisseur);
+        vuesTransferts.put(transfert, vue);
+        vue.afficherDans(espace);
+    }
+
     private VueEntite vueDe(String nom) {
         return Objects.requireNonNull(vuesEntites.get(nom), () -> "Aucun dessin pour l'entité " + nom);
     }
@@ -155,6 +215,7 @@ public class VueSimulation implements EcouteurTemps, EcouteurEntites, EcouteurSa
         return new Dimension(coinBasDroit.x, coinBasDroit.y);
     }
 
+    /** Le ciel est le fond de l'espace ; la mer est un rectangle bleu qui commence à la surface. */
     private void dessinerDecor() {
         espace.setBackground(COULEUR_CIEL);
         Point surfaceAGauche = convertisseur.versEcran(new Position(0, GeometrieMonde.NIVEAU_SURFACE));
